@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Zero-dependency Build and Validation Script for Gemma 4 Developer Agent Submission Bundle.
-Validates all YAML files, verifies !include targets, and builds submission.zip.
+Build, Validation, and Kaggle Submission Script for Gemma 4 SuperAgent.
+Validates bundle, builds submission.zip, and submits directly to Kaggle.
 """
 
+import argparse
 import os
 import re
 import sys
@@ -18,10 +19,6 @@ def check_file_exists(target_path: Path, context_file: Path) -> Path:
 
 
 def parse_and_validate_yaml_file(file_path: Path):
-    """
-    Lightweight, robust parser for competition YAML files with support for '!include'.
-    Verifies that all !include files exist and checks key requirements.
-    """
     print(f"  -> Validating YAML: {file_path.name}")
     content = file_path.read_text(encoding="utf-8")
     
@@ -30,23 +27,20 @@ def parse_and_validate_yaml_file(file_path: Path):
         rel_path = match.group(1).strip()
         target_path = (file_path.parent / rel_path).resolve()
         check_file_exists(target_path, file_path)
-        print(f"     [OK] Resolved !include -> {target_path.relative_to(file_path.parent.parent)}")
+        print(f"     [OK] Resolved !include -> {target_path.name}")
         
-        # If included file is another YAML file, validate it recursively
         if target_path.suffix in [".yaml", ".yml"]:
             parse_and_validate_yaml_file(target_path)
         else:
-            # Check prompt is non-empty
             text = target_path.read_text(encoding="utf-8").strip()
             if not text:
                 raise ValueError(f"Prompt file is empty: {target_path}")
-            print(f"     [OK] Prompt loaded ({len(text)} chars)")
+            print(f"     [OK] Prompt non-empty ({len(text)} chars)")
 
 
 def validate_submission_bundle(bundle_dir: Path):
     print(f"[*] Validating submission directory: {bundle_dir}")
     
-    # 1. agent.yaml check
     agent_yaml = bundle_dir / "agent.yaml"
     if not agent_yaml.exists():
         raise FileNotFoundError(f"Missing root agent.yaml at {agent_yaml}")
@@ -57,7 +51,6 @@ def validate_submission_bundle(bundle_dir: Path):
     
     parse_and_validate_yaml_file(agent_yaml)
     
-    # 2. eval_config.yaml check
     eval_yaml = bundle_dir / "eval_config.yaml"
     if not eval_yaml.exists():
         raise FileNotFoundError(f"Missing root eval_config.yaml at {eval_yaml}")
@@ -69,7 +62,6 @@ def validate_submission_bundle(bundle_dir: Path):
             raise ValueError(f"eval_config.yaml missing parameter: {key}")
     print("  -> Validated eval_config.yaml execution limits.")
 
-    # 3. sub_agents check
     sub_agents_dir = bundle_dir / "sub_agents"
     if sub_agents_dir.exists():
         for sub_agent_file in sorted(sub_agents_dir.glob("*.yaml")):
@@ -111,11 +103,58 @@ def inspect_submission_zip(zip_path: Path):
     print("\n[VERIFIED] Ready for submission on Kaggle!\n")
 
 
+def submit_to_kaggle(zip_path: Path, competition: str, message: str):
+    print(f"[*] Submitting {zip_path.name} to Kaggle competition '{competition}'...")
+    
+    # Configure PYTHONPATH to load kaggle and dotenv packages
+    sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.14/dist-packages")
+    sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.12/dist-packages")
+    
+    try:
+        import kaggle
+        api = kaggle.api
+        api.authenticate()
+        print("  [+] Kaggle API authenticated successfully.")
+        
+        response = api.competition_submit(
+            file_name=str(zip_path),
+            message=message,
+            competition=competition
+        )
+        print(f"  [+] Submission response: {response}")
+        print("[SUCCESS] Submission uploaded successfully to Kaggle!")
+        
+        # Check current submissions status
+        print("\n[*] Fetching recent submissions status...")
+        subs = api.competition_submissions(competition)
+        if subs:
+            latest = subs[0]
+            print(f"  -> Latest Submission ID: {latest.ref}")
+            print(f"  -> Date: {latest.date}")
+            print(f"  -> Status: {latest.status}")
+            print(f"  -> Description: {latest.description}")
+            print(f"  -> Public Score: {getattr(latest, 'public_score', None) or getattr(latest, 'publicScore', 'PENDING')}")
+            
+    except Exception as e:
+        print(f"[ERROR] In submission inspection: {e}")
+        raise e
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Build and submit Gemma 4 SuperAgent bundle.")
+    parser.add_argument("--version", choices=["v1", "v2"], default="v2", help="Bundle version to build (default: v2)")
+    parser.add_argument("--submit", action="store_true", help="Submit automatically to Kaggle")
+    parser.add_argument("--message", default="Gemma 4 SuperAgent v2: thinking budget 4096, action-first prompt, self-healing rollback", help="Submission message")
+    args = parser.parse_args()
+
     base_dir = Path(__file__).parent.resolve()
-    bundle_dir = base_dir / "submission_v1"
+    bundle_dir = base_dir / f"submission_{args.version}"
     output_zip = base_dir / "submission.zip"
     
+    print(f"=== Building Gemma 4 SuperAgent [{args.version.upper()}] ===")
     validate_submission_bundle(bundle_dir)
     build_submission_zip(bundle_dir, output_zip)
     inspect_submission_zip(output_zip)
+    
+    if args.submit:
+        submit_to_kaggle(output_zip, "gemma-4-developer-agent", args.message)
