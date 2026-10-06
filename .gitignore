@@ -1,0 +1,54 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+bin/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Testing & Cache
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Credentials & Secrets
+kaggle.json
+access_token
+.kaggle/
+.env
+.env.*
+
+# Large archives & submission artifacts
+*.zip
+*.tar
+*.gz
+submission.zip
+
+# Logs & temporary runtime outputs
+*.log
+work/
+output/
+scratch/
+tmp/
+kaggle_assets/
+kaggle_assests/
+rdkit/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
