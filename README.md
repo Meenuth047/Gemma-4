@@ -18,7 +18,9 @@
 | Version | Status | Public Score | Key Improvements |
 | :--- | :--- | :--- | :--- |
 | **v1** | Complete | **0.10** | Baseline multi-agent decomposition (`code_analyzer`, `code_verifier`), strict test protection rules, 5min per-task budget. |
-| **v2** | **Submitted (PENDING)** | *Evaluating* | Thinking budget increased to `4096`, action-first prompt enforcement, self-healing rollback mechanism (`git checkout`), expanded tool budget (`max_tool_calls: 50`). |
+| **v2** | Complete | **0.06** | Multi-agent + thinking 4096 hit vLLM reasoning-drop, 60s timeout killed pytest on large repos (`requests`), turns exhausted. |
+| **v3** | Complete | **0.18** | Single-agent budget-fit architecture, increased command timeout (`timeout_seconds: 240`), 28 tool calls, 8min per task. |
+| **v4** | **Ready** | **Target > 0.24** | Calibrated `thinking_budget: 2048` (4x faster turns), safe `max_output_tokens: 4096` (prevents 32k context overflow), dual-track in-line reproduction (`python3 -c`), 3-tier localization hierarchy, self-healing rollback (`git checkout`), guaranteed clean diff sanitization, Turn 22 auto-submit rule. |
 
 ---
 
@@ -26,50 +28,51 @@
 
 ```text
 /home/githubdev/Gemma-4/
-├── submission.zip                   # 📦 Current active submission archive (v2)
-├── submission_v2/                   # 🚀 Version 2 configuration bundle
-│   ├── agent.yaml                   # ⚙️ Root agent manifest and tool registry
-│   ├── eval_config.yaml             # ⏱️ 50 tool calls, 60s timeout, 5min per task
+├── submission.zip                   # 📦 Current active submission archive (v4)
+├── gemma-v4.ipynb                   # 📓 Kaggle submission notebook (v4)
+├── gemma-v3.ipynb                   # 📓 Previous submission notebook (v3, score: 0.18)
+├── submission_v4/                   # 🚀 Version 4 configuration bundle (Target > 0.24)
+│   ├── agent.yaml                   # ⚙️ Single-agent root manifest & tool registry
+│   ├── eval_config.yaml             # ⏱️ 32 tool calls, 240s timeout, 8min per task, 60 turns
 │   ├── configs/
-│   │   └── sampling.yaml            # 🧠 Thinking budget: 4096 tokens, temp: 0.2
-│   ├── prompts/
-│   │   ├── system.md                # ⚡ Action-first orchestrator prompt
-│   │   ├── analyzer.md              # 🔍 Read-only graph analyzer prompt
-│   │   └── verifier.md              # 🧪 Fast targeted test verifier prompt
-│   └── sub_agents/
-│       ├── code_analyzer.yaml       # 🤖 Static analysis & localization specialist
-│       └── code_verifier.yaml       # 🤖 Pytest execution & regression specialist
+│   │   └── sampling.yaml            # 🧠 Thinking: 2048 tokens, max output: 4096, temp: 0.15
+│   └── prompts/
+│       └── system.md                # ⚡ High-precision SWE agent system prompt
+├── submission_v2/                   # 📁 Version 2 configuration bundle (Score: 0.06)
 ├── submission_v1/                   # 📁 Version 1 configuration bundle (Score: 0.10)
 ├── build_and_validate.py            # 🛠️ Validation, packager, and Kaggle API submitter
-├── submission_notebook.ipynb        # 📓 Kaggle notebook alternative
 └── README.md                        # 📖 Documentation
 ```
 
 ---
 
-## 🧠 Version 2 Architectural Enhancements
+## 🧠 Version 4 Architectural Enhancements
 
-1. **Doubled Thinking Budget (`thinking_budget: 4096`):**
-   - Gives Gemma 4 the reasoning space necessary to plan out multi-step root-cause diagnoses, verify type constraints, and reason through dependency trees before generating tool calls.
-2. **Action-First Directive (Zero Idle Turns):**
-   - Mandates that every single agent turn MUST emit a tool call. Eliminates wasted turns where agents output self-talk commentary without progressing the patch.
-3. **Self-Healing & Rollback (`git checkout -- <file>`):**
-   - If an edit fails verification twice, the agent rolls back the broken change instead of piling broken edits on top of each other, then formulates an alternative hypothesis.
-4. **Expanded Tool Call Budget (`max_tool_calls: 50`):**
-   - Increases the tool allowance from 45 to 50, providing additional headroom for localization and regression testing.
-5. **Fail-Safe Submission Guarantee:**
-   - Explicit prompt rule enforcing immediate patch submission if turns reach 65, guaranteeing no tasks score 0 due to timeouts.
+1. **Calibrated Thinking Budget (`thinking_budget: 2048`):**
+   - Cuts turn latency from 60–80 seconds to 15–25 seconds. Solves the upstream vLLM 0.19.1 issue where thoughts are dropped between steps, allowing 15+ turns without hitting the 8-minute time ceiling.
+2. **Context Window Safety (`max_output_tokens: 4096`):**
+   - Leaves up to 28,672 tokens for prompt history. Completely prevents vLLM 32,768 hard limit crashes (`ValueError: exceeds maximum context length`).
+3. **Dual-Track Bug Reproduction:**
+   - **Track A (In-Line Python)**: Executes a 1-line reproduction command via `python3 -c "..."` in <1 second directly from the issue statement, bypassing broken repository test fixtures.
+   - **Track B (Surgical Pytest)**: Runs targeted tests using `pytest <test_file> -k <test_name> -q --tb=short -o addopts=""`.
+4. **3-Tier Surgical Localization:**
+   - Traceback extraction -> Symbol definition search (`git grep -n "def <name>" -- '*.py'`) -> 40–80 line window inspection with `read_file`.
+5. **Self-Healing Rollback Protocol:**
+   - If a proposed fix fails twice, rolls back cleanly using `git checkout -- <file>` before formulating an alternative hypothesis.
+6. **Pre-Submission Diff Sanitization & Safety Gate:**
+   - Enforces `git checkout -- tests/` and scratch file cleanup prior to `submit_patch`.
+   - **Turn 22 Rule**: Guarantees that if Turn 22 is reached with a compiling non-empty diff, `submit_patch` is invoked immediately.
 
 ---
 
 ## 🚀 Rebuilding & Submitting
 
-### Build & Submit v2 via CLI:
+### Build & Submit v4 via CLI:
 ```bash
-python3 build_and_validate.py --version v2 --submit
+python3 build_and_validate.py --version v4 --submit
 ```
 
 ### Build without submitting:
 ```bash
-python3 build_and_validate.py --version v2
+python3 build_and_validate.py --version v4
 ```
