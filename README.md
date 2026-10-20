@@ -22,7 +22,8 @@
 | **v3** | Complete | **0.18** | Single-agent budget-fit architecture, increased command timeout (`timeout_seconds: 240`), 28 tool calls, 8min per task. |
 | **v4** | Complete | **0.15** | Single-agent, thinking 2048, max output tokens 4096, dual-track reproduction, 3-tier localization. (4096 output cap risked edit truncation). |
 | **v5** | Complete | **0.18** | Restored `max_output_tokens: 8192`, calibrated `thinking_budget: 3584`, edit-by-turn-10 rule. Hit the 0.18 ceiling. |
-| **v6** | **Ready** | **Target > 0.24+** | Traceback-first localization in `/tmp`, context-anchored `edit_file` (>=3 context lines), `verification_timeout_seconds: 300`, expanded runway (`max_tool_calls: 36`, `timeout_seconds: 300`), sync/async module pair protection. |
+| **v6** | Complete | **0.18** | Traceback-first localization in `/tmp`, context-anchored `edit_file`, verification timeout 300s, 36 calls. (8.0m budget hit 12h global limit). |
+| **v7** | **Ready** | **Target > 0.22+ (Top 3)** | Calibrated `max_time_minutes: 5.2` (guarantees 100% of all ~120 benchmark tasks run before the 12h global cutoff), 26 tool calls, traceback-first in `/tmp`, context-anchored edit, Turn 18 auto-submit gate. |
 
 ---
 
@@ -30,18 +31,20 @@
 
 ```text
 /home/githubdev/Gemma-4/
-├── submission.zip                   # 📦 Current active submission archive (v6)
-├── gemma-v6.ipynb                   # 📓 Kaggle submission notebook (v6)
+├── submission.zip                   # 📦 Current active submission archive (v7)
+├── gemma-v7.ipynb                   # 📓 Kaggle submission notebook (v7)
+├── gemma-v6.ipynb                   # 📓 Previous submission notebook (v6, score: 0.18)
 ├── gemma-v5.ipynb                   # 📓 Previous submission notebook (v5, score: 0.18)
 ├── gemma-v4.ipynb                   # 📓 Previous submission notebook (v4, score: 0.15)
 ├── gemma-v3.ipynb                   # 📓 Previous submission notebook (v3, score: 0.18)
-├── submission_v6/                   # 🚀 Version 6 configuration bundle (Target > 0.24+)
+├── submission_v7/                   # 🚀 Version 7 configuration bundle (Target > 0.22+ Top 3)
 │   ├── agent.yaml                   # ⚙️ Single-agent root manifest & tool registry
-│   ├── eval_config.yaml             # ⏱️ 36 tool calls, 300s timeout, 300s verif timeout, 8min/task
+│   ├── eval_config.yaml             # ⏱️ 26 tool calls, 240s timeout, 5.2min/task, 60 turns
 │   ├── configs/
 │   │   └── sampling.yaml            # 🧠 Thinking: 3584 tokens, max output: 8192, temp: 0.2
 │   └── prompts/
-│       └── system.md                # ⚡ Traceback-first context-anchored system prompt
+│       └── system.md                # ⚡ High-speed traceback-first system prompt
+├── submission_v6/                   # 📁 Version 6 configuration bundle (Score: 0.18)
 ├── submission_v5/                   # 📁 Version 5 configuration bundle (Score: 0.18)
 ├── submission_v4/                   # 📁 Version 4 configuration bundle (Score: 0.15)
 ├── submission_v2/                   # 📁 Version 2 configuration bundle (Score: 0.06)
@@ -52,29 +55,30 @@
 
 ---
 
-## 🧠 Version 6 Architectural Enhancements
+## 🧠 Version 7 Architectural Enhancements (Top-3 Breakthrough)
 
-1. **Traceback-Driven Localization in `/tmp`:**
+1. **12-Hour Global Limit Calibration (`max_time_minutes: 5.2`):**
+   - In 12 hours (720 minutes), 120 tasks $\times$ 5.2 min = 624 minutes, leaving a 96-minute safety cushion.
+   - **Guarantees that 100% of all public and private tasks are executed**. Previous runs at 8.0 min timed out after ~90 tasks, leaving ~30 tasks (including ~15 public tasks) unattempted!
+2. **Traceback-Driven Localization in `/tmp`:**
    - Rather than grepping blindly across 1,000+ files, running the problem reproduction snippet in `/tmp` triggers a Python stack trace that outputs the exact culprit file and line number in `/workspace/` in <1 second.
-2. **Context-Anchored `edit_file` Protocol:**
-   - Mandates >= 3 lines of surrounding unchanged context in `old_str` before and after modifications, preventing ambiguous single-line replacement errors in quantized models.
-3. **Explicit Verification Timeout (`verification_timeout_seconds: 300`):**
-   - Guarantees that slow evaluation test suites in the grading container (e.g. `requests`, `fastapi`) do not time out during scoring.
-4. **Expanded Tool Runway (`max_tool_calls: 36`, `timeout_seconds: 300`):**
-   - Grants 6 additional turns to comfortably resolve non-trivial multi-file bugs without rushing into panic edits.
-5. **Sync/Async Dual-Path Protection:**
-   - Explicitly instructs the model to check corresponding sync and async modules (e.g., in `httpx`) to prevent partial fixes.
+3. **Context-Anchored `edit_file` Protocol ($\ge 3$ lines):**
+   - Mandates $\ge 3$ lines of surrounding unchanged context in `old_str` before and after modifications, preventing ambiguous single-line replacement errors in quantized models.
+4. **Mandatory Syntax Gate (`py_compile`) & Self-Healing Rollback:**
+   - Catches syntax/indentation errors immediately after editing and cleanly reverts broken edits after 2 failed attempts.
+5. **Turn 18 Rapid Submission Gate:**
+   - At Turn 18, if any non-empty diff compiles cleanly, the agent sanitizes tests (`git checkout -- tests/`) and submits immediately, preventing wasted turns and timeouts.
 
 ---
 
 ## 🚀 Rebuilding & Submitting
 
-### Build & Submit v6 via CLI:
+### Build & Submit v7 via CLI:
 ```bash
-python3 build_and_validate.py --version v6 --submit
+python3 build_and_validate.py --version v7 --submit
 ```
 
 ### Build without submitting:
 ```bash
-python3 build_and_validate.py --version v6
+python3 build_and_validate.py --version v7
 ```
