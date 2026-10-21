@@ -129,15 +129,33 @@ def submit_to_kaggle(zip_path: Path, competition: str, message: str):
         subs = api.competition_submissions(competition)
         if subs:
             latest = subs[0]
+            score = getattr(latest, 'public_score', '')
             print(f"  -> Latest Submission ID: {latest.ref}")
             print(f"  -> Date: {latest.date}")
             print(f"  -> Status: {latest.status}")
             print(f"  -> Description: {latest.description}")
-            print(f"  -> Public Score: {getattr(latest, 'public_score', None) or getattr(latest, 'publicScore', 'PENDING')}")
+            print(f"  -> Public Score: {score if score else 'PENDING / PROCESSING'}")
             
     except Exception as e:
-        print(f"[ERROR] In submission inspection: {e}")
-        raise e
+        resp_text = ""
+        if hasattr(e, "response") and hasattr(e.response, "text"):
+            resp_text = e.response.text
+        combined_err = f"{e} {resp_text}"
+        
+        if "Submission not allowed" in combined_err or "daily Submission allowance" in combined_err:
+            print(f"\n[RATE LIMIT] Daily submission quota reached for today!")
+            if resp_text:
+                try:
+                    import json
+                    err_json = json.loads(resp_text)
+                    print(f"  Kaggle Message: {err_json.get('error', {}).get('message', resp_text)}")
+                except Exception:
+                    print(f"  Kaggle Message: {resp_text}")
+            print(f"  Competition daily allowance is 1 submission per day.")
+            print(f"  Kaggle resets daily allowances at 00:00 UTC (in ~14 hours).")
+        else:
+            print(f"[ERROR] In submission inspection: {e}")
+            raise e
 
 
 if __name__ == "__main__":
