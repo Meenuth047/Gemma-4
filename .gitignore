@@ -49,6 +49,12 @@ kaggle_assets/
 kaggle_assests/
 rdkit/
 
+# Training datasets & checkpoints
+training/data/*.parquet
+training/data/*.jsonl
+checkpoints/
+adapters/
+
 # OS-specific files
 .DS_Store
 Thumbs.db
