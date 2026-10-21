@@ -19,7 +19,7 @@ import torch
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Fine-tune Gemma on NVIDIA Open-SWE-Traces using QLoRA.")
-    parser.add_argument("--model_id", default="google/gemma-2-9b-it", help="Base Gemma model ID on Hugging Face")
+    parser.add_argument("--model_id", default="unsloth/gemma-2-9b-it", help="Base Gemma model ID on Hugging Face")
     parser.add_argument("--train_file", default="training/data/gemma_chat_train.jsonl", help="Path to train JSONL")
     parser.add_argument("--val_file", default="training/data/gemma_chat_val.jsonl", help="Path to val JSONL")
     parser.add_argument("--output_dir", default="adapters/main_lora", help="Output directory for saved LoRA adapter")

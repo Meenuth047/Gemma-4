@@ -52,6 +52,7 @@ rdkit/
 # Training datasets & checkpoints
 training/data/*.parquet
 training/data/*.jsonl
+training/kernel_output/
 checkpoints/
 adapters/
 
