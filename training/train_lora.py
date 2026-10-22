@@ -130,7 +130,7 @@ def main():
         gradient_accumulation_steps=args.gradient_accumulation_steps,
         learning_rate=args.learning_rate,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
+        warmup_steps=10,
         logging_steps=10,
         eval_strategy="epoch",
         save_strategy="epoch",

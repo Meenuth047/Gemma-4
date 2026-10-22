@@ -53,6 +53,7 @@ rdkit/
 training/data/*.parquet
 training/data/*.jsonl
 training/kernel_output/
+training/monitor_output/
 checkpoints/
 adapters/
 
