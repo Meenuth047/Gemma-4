@@ -232,7 +232,6 @@ code_cell_4 = (
     "    'train_dataset': dataset['train'],\n"
     "    'eval_dataset': dataset['validation'],\n"
     "    'peft_config': lora_config,\n"
-    "    'dataset_text_field': 'text',\n"
     "    'args': sft_args,\n"
     "}\n"
     "if 'processing_class' in trainer_init_params:\n"
