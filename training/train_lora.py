@@ -61,13 +61,16 @@ def main():
     print("=" * 65)
 
     device_map = "auto"
-    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    use_cuda = torch.cuda.is_available()
+    is_sm80 = use_cuda and torch.cuda.get_device_capability()[0] >= 8
+    use_bf16 = is_sm80
+    use_fp16 = use_cuda and not is_sm80
 
     # 1. 4-bit Quantization Configuration
     bnb_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16 if use_bf16 else torch.float16,
+        bnb_4bit_compute_dtype=torch.bfloat16 if is_sm80 else torch.float16,
         bnb_4bit_use_double_quant=True,
     )
 
