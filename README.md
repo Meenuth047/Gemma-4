@@ -23,7 +23,8 @@
 | **v4** | Complete | **0.15** | Single-agent, thinking 2048, max output tokens 4096, dual-track reproduction, 3-tier localization. (4096 output cap risked edit truncation). |
 | **v5** | Complete | **0.18** | Restored `max_output_tokens: 8192`, calibrated `thinking_budget: 3584`, edit-by-turn-10 rule. Hit the 0.18 ceiling. |
 | **v6** | Complete | **0.18** | Traceback-first localization in `/tmp`, context-anchored `edit_file`, verification timeout 300s, 36 calls. (8.0m budget hit 12h global limit). |
-| **v7** | **Ready** | **Target > 0.22+ (Top 3)** | Calibrated `max_time_minutes: 5.2` (guarantees 100% of all ~120 benchmark tasks run before the 12h global cutoff), 26 tool calls, traceback-first in `/tmp`, context-anchored edit, Turn 18 auto-submit gate. |
+| **v7** | Evaluated | **Error** | Tested `max_time_minutes: 5.2` (float rejected by Kaggle integer schema parser). |
+| **v8** | **Active / Evaluating** | **Target > 0.22+ (Top 3)** | Fine-tuned NVIDIA SWE-agent LoRA adapter (`adapters/main_lora/`, 108 MB), integer `max_time_minutes: 5`, 26 tool calls, traceback-first in `/tmp`, context-anchored edit, Turn 18 auto-submit. Submitted as Ref `57548769`. |
 
 ---
 
@@ -31,24 +32,22 @@
 
 ```text
 /home/githubdev/Gemma-4/
-├── submission.zip                   # 📦 Current active submission archive (v7)
-├── gemma-v7.ipynb                   # 📓 Kaggle submission notebook (v7)
-├── gemma-v6.ipynb                   # 📓 Previous submission notebook (v6, score: 0.18)
-├── gemma-v5.ipynb                   # 📓 Previous submission notebook (v5, score: 0.18)
-├── gemma-v4.ipynb                   # 📓 Previous submission notebook (v4, score: 0.15)
-├── gemma-v3.ipynb                   # 📓 Previous submission notebook (v3, score: 0.18)
-├── submission_v7/                   # 🚀 Version 7 configuration bundle (Target > 0.22+ Top 3)
-│   ├── agent.yaml                   # ⚙️ Single-agent root manifest & tool registry
-│   ├── eval_config.yaml             # ⏱️ 26 tool calls, 240s timeout, 5.2min/task, 60 turns
+├── submission.zip                   # 📦 Active submission archive (v8, 86.3 MB)
+├── submission_v8/                   # 🚀 Version 8 configuration bundle (LoRA + Top-3 Runtime)
+│   ├── agent.yaml                   # ⚙️ Manifest with lora_path: adapters/main_lora/
+│   ├── eval_config.yaml             # ⏱️ 26 tool calls, 240s timeout, integer 5min/task, 60 turns
+│   ├── adapters/main_lora/          # 🧠 Fine-tuned LoRA weights (108 MB safetensors)
 │   ├── configs/
 │   │   └── sampling.yaml            # 🧠 Thinking: 3584 tokens, max output: 8192, temp: 0.2
 │   └── prompts/
 │       └── system.md                # ⚡ High-speed traceback-first system prompt
+├── submission_v7/                   # 📁 Version 7 configuration bundle
 ├── submission_v6/                   # 📁 Version 6 configuration bundle (Score: 0.18)
 ├── submission_v5/                   # 📁 Version 5 configuration bundle (Score: 0.18)
 ├── submission_v4/                   # 📁 Version 4 configuration bundle (Score: 0.15)
 ├── submission_v2/                   # 📁 Version 2 configuration bundle (Score: 0.06)
 ├── submission_v1/                   # 📁 Version 1 configuration bundle (Score: 0.10)
+├── training/                        # 🏋️ Standalone QLoRA training pipeline on NVIDIA SWE-Traces
 ├── build_and_validate.py            # 🛠️ Validation, packager, and Kaggle API submitter
 └── README.md                        # 📖 Documentation
 ```
