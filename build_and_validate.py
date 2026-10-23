@@ -107,8 +107,14 @@ def submit_to_kaggle(zip_path: Path, competition: str, message: str):
     print(f"[*] Submitting {zip_path.name} to Kaggle competition '{competition}'...")
     
     # Configure PYTHONPATH to load kaggle and dotenv packages
+    sys.path.insert(0, "/home/githubdev/CASMI/work/env312/lib/python3.12/site-packages")
     sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.14/dist-packages")
     sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.12/dist-packages")
+    
+    token_path = os.path.expanduser("~/.kaggle/access_token")
+    if os.path.exists(token_path) and "KAGGLE_API_TOKEN" not in os.environ:
+        with open(token_path) as f:
+            os.environ["KAGGLE_API_TOKEN"] = f.read().strip()
     
     try:
         import kaggle
