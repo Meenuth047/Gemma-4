@@ -166,9 +166,9 @@ def submit_to_kaggle(zip_path: Path, competition: str, message: str):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build and submit Gemma 4 SuperAgent bundle.")
-    parser.add_argument("--version", choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8"], default="v7", help="Bundle version to build (default: v7)")
+    parser.add_argument("--version", choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9"], default="v9", help="Bundle version to build (default: v9)")
     parser.add_argument("--submit", action="store_true", help="Submit automatically to Kaggle")
-    parser.add_argument("--message", default="Gemma 4 SuperAgent v7: 5.2min per-task budget (100% tasks executed), traceback-first in /tmp, context-anchored edit, Turn 18 auto-submit", help="Submission message")
+    parser.add_argument("--message", default="Gemma 4 SuperAgent v9: 50 calls / 6 min per task, 300s cmd timeout, max_output_tokens 16384 + thinking 4096 (no tool-call truncation), dead gemma-2-9b adapter removed, efficient traceback-first prompt", help="Submission message")
     args = parser.parse_args()
 
     base_dir = Path(__file__).parent.resolve()
