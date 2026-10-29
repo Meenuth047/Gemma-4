@@ -32,6 +32,7 @@ access_token
 .kaggle/
 .env
 .env.*
+.commandcode/
 
 # Large archives & submission artifacts
 *.zip
