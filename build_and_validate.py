@@ -11,6 +11,18 @@ import sys
 import zipfile
 from pathlib import Path
 
+# Ensure site-packages are accessible for yaml and kaggle
+for p in [
+    "/home/githubdev/CASMI/work/env312/lib/python3.12/site-packages",
+    "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.14/dist-packages",
+    "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.12/dist-packages",
+]:
+    if p not in sys.path and os.path.exists(p):
+        sys.path.insert(0, p)
+
+import yaml
+
+
 
 def check_file_exists(target_path: Path, context_file: Path) -> Path:
     if not target_path.exists():
@@ -56,11 +68,20 @@ def validate_submission_bundle(bundle_dir: Path):
         raise FileNotFoundError(f"Missing root eval_config.yaml at {eval_yaml}")
     
     eval_text = eval_yaml.read_text(encoding="utf-8")
+    eval_data = yaml.safe_load(eval_text)
+    if not isinstance(eval_data, dict) or "evaluation" not in eval_data:
+        raise ValueError("eval_config.yaml must have a root 'evaluation' mapping")
+    eval_inner = eval_data["evaluation"]
+    
     required_eval_keys = ["timeout_seconds", "max_tool_calls", "max_time_minutes", "max_turns"]
     for key in required_eval_keys:
-        if key not in eval_text:
+        if key not in eval_inner:
             raise ValueError(f"eval_config.yaml missing parameter: {key}")
-    print("  -> Validated eval_config.yaml execution limits.")
+            
+    max_time = eval_inner.get("max_time_minutes")
+    if not isinstance(max_time, int) or isinstance(max_time, bool):
+        raise TypeError(f"eval_config.yaml: max_time_minutes must be an integer, got {type(max_time).__name__} ({max_time})")
+    print(f"  -> Validated eval_config.yaml execution limits (max_time_minutes={max_time} is integer).")
 
     sub_agents_dir = bundle_dir / "sub_agents"
     if sub_agents_dir.exists():
@@ -166,14 +187,29 @@ def submit_to_kaggle(zip_path: Path, competition: str, message: str):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build and submit Gemma 4 SuperAgent bundle.")
-    parser.add_argument("--version", choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9"], default="v9", help="Bundle version to build (default: v9)")
+    parser.add_argument(
+        "--version",
+        choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11"],
+        default="v11",
+        help="Bundle version to build (default: v11)",
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="Output zip file path (default: submission.zip in repository root)",
+    )
     parser.add_argument("--submit", action="store_true", help="Submit automatically to Kaggle")
-    parser.add_argument("--message", default="Gemma 4 SuperAgent v9: 50 calls / 6 min per task, 300s cmd timeout, max_output_tokens 16384 + thinking 4096 (no tool-call truncation), dead gemma-2-9b adapter removed, efficient traceback-first prompt", help="Submission message")
+    parser.add_argument(
+        "--message",
+        default="Gemma 4 SuperAgent v11: 8-min budget / 38 calls, Turn 28 emergency gate, multi-tier grep localization, 3-step verification gate, 300s verification timeout",
+        help="Submission message",
+    )
     args = parser.parse_args()
 
     base_dir = Path(__file__).parent.resolve()
     bundle_dir = base_dir / f"submission_{args.version}"
-    output_zip = base_dir / "submission.zip"
+    output_zip = Path(args.output).resolve() if args.output else (base_dir / "submission.zip")
     
     print(f"=== Building Gemma 4 SuperAgent [{args.version.upper()}] ===")
     validate_submission_bundle(bundle_dir)
