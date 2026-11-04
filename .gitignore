@@ -61,3 +61,8 @@ adapters/
 # OS-specific files
 .DS_Store
 Thumbs.db
+
+# Experiment datasets and checkpoints
+experiments/**/*.jsonl
+experiments/**/checkpoints/
+experiments/**/adapters/
