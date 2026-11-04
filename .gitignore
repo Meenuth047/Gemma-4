@@ -65,4 +65,6 @@ Thumbs.db
 # Experiment datasets and checkpoints
 experiments/**/*.jsonl
 experiments/**/checkpoints/
-experiments/**/adapters/
+experiments/**/adapters/*.safetensors
+experiments/**/adapters/*.bin
+experiments/**/adapters/*.pt
