@@ -14,6 +14,21 @@ for p in [
     if p not in sys.path and os.path.exists(p):
         sys.path.insert(0, p)
 
+token_candidates = [
+    "/home/githubdev/CASMI/work/kaggle_profiles/1/access_token",
+    "/home/githubdev/snap/antigravity-cli/common/.kaggle/access_token",
+    os.path.expanduser("~/.kaggle/access_token"),
+]
+if "KAGGLE_API_TOKEN" not in os.environ:
+    for t_path in token_candidates:
+        if os.path.exists(t_path):
+            try:
+                with open(t_path) as f:
+                    os.environ["KAGGLE_API_TOKEN"] = f.read().strip()
+                    break
+            except Exception:
+                continue
+
 import kaggle
 
 api = kaggle.api
