@@ -23,8 +23,12 @@
 | **v4** | Complete | **0.15** | Single-agent, thinking 2048, max output tokens 4096, dual-track reproduction, 3-tier localization. (4096 output cap risked edit truncation). |
 | **v5** | Complete | **0.18** | Restored `max_output_tokens: 8192`, calibrated `thinking_budget: 3584`, edit-by-turn-10 rule. Hit the 0.18 ceiling. |
 | **v6** | Complete | **0.18** | Traceback-first localization in `/tmp`, context-anchored `edit_file`, verification timeout 300s, 36 calls. (8.0m budget hit 12h global limit). |
-| **v7** | Evaluated | **Error** | Tested `max_time_minutes: 5.2` (float rejected by Kaggle integer schema parser). |
-| **v8** | **Active / Evaluating** | **Target > 0.22+ (Top 3)** | Fine-tuned NVIDIA SWE-agent LoRA adapter (`adapters/main_lora/`, 108 MB), integer `max_time_minutes: 5`, 26 tool calls, traceback-first in `/tmp`, context-anchored edit, Turn 18 auto-submit. Submitted as Ref `57548769`. |
+| **v7** | Complete | **Error** | Tested `max_time_minutes: 5.2` (float rejected by Kaggle integer schema parser). |
+| **v8** | Complete | **Error** | Tested Gemma 2 9B adapter on Gemma 4 31B (dimension mismatch) + invalid `lora_path:` schema key. |
+| **v9** | Complete | **0.12** | 16k output tokens caused ~25s/turn generation latency; no emergency gate led to empty diffs on timeout. |
+| **v10** | Complete | **0.13** | 5-minute task budget starved complex repos (`sympy`, `scikit-learn`); Turn 18 gate triggered premature partial edits. |
+| **v11** | Complete | **0.13** | `python3 -c "import <mod>"` crashed unconfigured repos, triggering self-reversion; 38 calls breached 14k ADK compaction limit. |
+| **v12** | Complete | **0.17** | **+30.7% relative rebound** (Ref `57972175`). Anti-compaction sprint (32 calls / 8 min), Turn 22 emergency gate, elimination of fragile import check, multi-tier traceback-first. Solved 10/58 tasks cleanly. |
 
 ---
 
