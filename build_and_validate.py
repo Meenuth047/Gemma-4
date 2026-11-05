@@ -132,16 +132,26 @@ def submit_to_kaggle(zip_path: Path, competition: str, message: str):
     sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.14/dist-packages")
     sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.12/dist-packages")
     
-    token_path = os.path.expanduser("~/.kaggle/access_token")
-    if os.path.exists(token_path) and "KAGGLE_API_TOKEN" not in os.environ:
-        with open(token_path) as f:
-            os.environ["KAGGLE_API_TOKEN"] = f.read().strip()
+    token_candidates = [
+        "/home/githubdev/CASMI/work/kaggle_profiles/1/access_token",
+        "/home/githubdev/snap/antigravity-cli/common/.kaggle/access_token",
+        os.path.expanduser("~/.kaggle/access_token"),
+    ]
+    if "KAGGLE_API_TOKEN" not in os.environ:
+        for t_path in token_candidates:
+            if os.path.exists(t_path):
+                try:
+                    with open(t_path) as f:
+                        os.environ["KAGGLE_API_TOKEN"] = f.read().strip()
+                        break
+                except Exception:
+                    continue
     
     try:
         import kaggle
         api = kaggle.api
         api.authenticate()
-        print("  [+] Kaggle API authenticated successfully.")
+        print(f"  [+] Kaggle API authenticated successfully as '{api.get_config_value('username')}'.")
         
         response = api.competition_submit(
             file_name=str(zip_path),
