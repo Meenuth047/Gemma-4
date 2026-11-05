@@ -29,6 +29,7 @@
 | **v10** | Complete | **0.13** | 5-minute task budget starved complex repos (`sympy`, `scikit-learn`); Turn 18 gate triggered premature partial edits. |
 | **v11** | Complete | **0.13** | `python3 -c "import <mod>"` crashed unconfigured repos, triggering self-reversion; 38 calls breached 14k ADK compaction limit. |
 | **v12** | Complete | **0.17** | **+30.7% relative rebound** (Ref `57972175`). Anti-compaction sprint (32 calls / 8 min), Turn 22 emergency gate, elimination of fragile import check, multi-tier traceback-first. Solved 10/58 tasks cleanly. |
+| **v13** | **Active / Evaluating** | **Target $\ge 0.19 - 0.21+$** | Controlled budget recovery (Ref `58010917`). Restores 300s timeout and 36 tool calls, Turn 25 emergency gate, anti-compaction sprint, traceback-first in `/tmp`. |
 
 ---
 
