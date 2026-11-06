@@ -1,0 +1,76 @@
+{
+  "timestamp": "2026-11-06 06:20:33 UTC",
+  "environment": {
+    "cuda_available": true,
+    "device_count": 2,
+    "device_names": [
+      "Tesla T4",
+      "Tesla T4"
+    ],
+    "device_memory_gib": [
+      14.56,
+      14.56
+    ],
+    "bf16_supported": true,
+    "torch_version": "2.11.0+cu130",
+    "transformers_version": "5.20.2",
+    "peft_version": "0.21.2",
+    "bitsandbytes_version": "0.50.2",
+    "accelerate_version": "1.15.0",
+    "python_version": "3.13.16"
+  },
+  "adapter_verification": {
+    "adapter_path": "/tmp/v14_recovered_adapter",
+    "adapter_model_sha256": "4b5f0b6239d5af2021b2ea9a213bd4d93f52b939bb8cc052383a8ad8f22fbf07",
+    "matches_version_1": true,
+    "config_r": 16,
+    "config_alpha": 32,
+    "config_target_modules": [
+      "down_proj",
+      "gate_proj",
+      "k_proj",
+      "o_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+    ],
+    "config_base_model": "google/gemma-4-31b-it-qat-w4a16-ct"
+  },
+  "model_loading": {
+    "base_load_time_seconds": 669.39,
+    "adapter_load_time_seconds": 2.71,
+    "vram_base_gib": {
+      "0": 10.21,
+      "1": 6.83
+    },
+    "vram_adapter_gib": {
+      "0": 10.45,
+      "1": 7.05
+    },
+    "lora_wrapped_projections": 410,
+    "projections_match_expected": true
+  },
+  "inference_tests": {
+    "max_logit_delta": 2.1875,
+    "mean_logit_delta": 0.4406738877296448,
+    "adapter_active": true,
+    "test3_latency_sec": 17.54,
+    "test4_debug_output": "# own same same same same same--- own same same--- own same same--- own same--- own same--- own same--- own same--- own same--- own same--- ownthought\nthought\nthought\nthought\nthought\nthought\nthought\nthought\nthought\nthought\nthought",
+    "test4_latency_sec": 35.23,
+    "test5_localization_output": "// same same same same same same same same same same same same same same same same same same same same--- own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own own",
+    "test5_latency_sec": 45.06,
+    "test6_patch_output": "---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---\n---",
+    "test6_latency_sec": 48.87,
+    "peak_vram_gib": {
+      "0": 10.82,
+      "1": 7.39
+    }
+  },
+  "adk_integration": {
+    "google_adk_installed": true,
+    "vllm_installed": false,
+    "swegemma_installed": false,
+    "status": "NOT_VERIFIED_LOCAL_KERNEL"
+  },
+  "verdict": "PASS"
+}
