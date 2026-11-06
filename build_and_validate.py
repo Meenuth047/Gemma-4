@@ -199,9 +199,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build and submit Gemma 4 SuperAgent bundle.")
     parser.add_argument(
         "--version",
-        choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13"],
-        default="v11",
-        help="Bundle version to build (default: v11)",
+        choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14"],
+        default="v13",
+        help="Bundle version to build (default: v13)",
     )
     parser.add_argument(
         "--output",
