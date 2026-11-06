@@ -1,0 +1,8 @@
+=== GEMMA 4 SUPERAGENT V14 GPU COMPATIBILITY SUMMARY ===
+Verdict: PASS
+Timestamp: 2026-11-06 06:20:33 UTC
+Adapter SHA-256: 4b5f0b6239d5af2021b2ea9a213bd4d93f52b939bb8cc052383a8ad8f22fbf07
+Version 1 Verified: True
+Projections Wrapped: 410/410
+Effect Gate Max Logit Delta: 2.1875
+Peak VRAM: {0: 10.82, 1: 7.39}
