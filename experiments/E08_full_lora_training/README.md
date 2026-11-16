@@ -35,7 +35,7 @@ SWE trajectories at full context.
 | Context | 8192 by default; Kaggle 2×T4 must use 2048 (see "Hardware" below) |
 | Masking | completion-only (`<start_of_turn>model\n`), implemented in-script (no trl) |
 | Optimizer | paged AdamW 8-bit, lr 1.5e-4 cosine, warmup 5%, grad-accum 16 |
-| Memory | selective fp32 cast (norms only, **not** the embedding table), gradient checkpointing, `expandable_segments:True`, balanced `max_memory` sharding |
+| Memory | selective fp32 cast (norms only, **not** the embedding table), **chunked loss** (never materialises the fp32 logits), **vision/audio towers dropped** (text-only), gradient checkpointing, `expandable_segments:True`, balanced `max_memory` sharding |
 | Hardware | **single A100 40 GB+ / H100** (recommended). Kaggle 2×T4 (29 GiB) only fits 2048 context |
 | Epochs | 2, per-epoch checkpoints; selection by lowest `eval_loss` on the zero-leak val set |
 
