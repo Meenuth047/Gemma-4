@@ -30,7 +30,10 @@
 | **v11** | Complete | **0.13** | `python3 -c "import <mod>"` crashed unconfigured repos, triggering self-reversion; 38 calls breached 14k ADK compaction limit. |
 | **v12** | Complete | **0.17** | **+30.7% relative rebound** (Ref `57972175`). Anti-compaction sprint (32 calls / 8 min), Turn 22 emergency gate, elimination of fragile import check, multi-tier traceback-first. Solved 10/58 tasks cleanly. |
 | **v13** | Complete | **0.18** | Controlled budget recovery (Ref `58010917`). Restored 300s timeout and 36 tool calls, Turn 25 emergency gate, anti-compaction sprint. Re-established top score parity of 0.18 (11/58 tasks). |
-| **v14** | **Candidate / Validated** | **Target $\ge 0.21 - 0.25+$** | **LoRA + Sprint Combo Candidate**. Gemma 4 31B SWE LoRA adapter (`main_lora`, 410 projections, r=16, a=32) bound to `gemma-4-31b-it-qat-w4a16-ct`, 300s timeout, 36 calls, Turn 25 gate. Verified and ready for submission approval. |
+| **v14** | Complete | **0.13** | LoRA + sprint combo (Ref `58048914`). External 31B SWE LoRA (`main_lora`, r=16, a=32) bound to `gemma-4-31b-it-qat-w4a16-ct` over the v13 budget. The adapter did **not** beat the base — trained on only ~14 tasks. |
+| _(unattributed)_ | Complete | **0.15** | Submission Ref `58186363` (2026-11-10), bundle not recorded in-repo. |
+| _(unattributed)_ | Complete | **0.20** | Submission Ref `58264058` (2026-11-12). **Peak observed score** (≈12/58 tasks), bundle not recorded in-repo. |
+| **v15** | **Candidate / In progress** | **Pending** | **Trained 31B QLoRA adapter.** Full-corpus training (`experiments/E08_full_lora_training/`) at 16384-token context over the expanded curated traces, checkpoint selected by validation loss, bound to the proven v13/v14 budget. Adapter is the only variable vs. v14. |
 
 ---
 
