@@ -5,8 +5,10 @@ Validates bundle, builds submission.zip, and submits directly to Kaggle.
 """
 
 import argparse
+import json
 import os
 import re
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -50,6 +52,59 @@ def parse_and_validate_yaml_file(file_path: Path):
             print(f"     [OK] Prompt non-empty ({len(text)} chars)")
 
 
+def validate_adapter(bundle_dir: Path, agent_text: str):
+    """Verify a declared LoRA adapter is present and shape-compatible with Gemma 4 31B.
+
+    build_and_validate previously ignored adapters entirely, so a missing or
+    mis-shaped adapter_model.safetensors would still 'validate OK' and produce a
+    broken submission. This ports the checks from experiments/v14/validate_v14.py.
+    """
+    match = re.search(r"^\s*adapter:\s*(\S+)\s*$", agent_text, re.MULTILINE)
+    if not match:
+        return
+    adapter_name = match.group(1)
+
+    print(f"  -> Validating adapter: {adapter_name}")
+    adapter_dir = bundle_dir / "adapters" / adapter_name
+    cfg_file = adapter_dir / "adapter_config.json"
+    weights_file = adapter_dir / "adapter_model.safetensors"
+
+    if not cfg_file.exists():
+        raise FileNotFoundError(f"Missing adapter_config.json at {cfg_file}")
+    if not weights_file.exists():
+        raise FileNotFoundError(f"Missing adapter_model.safetensors at {weights_file}")
+
+    cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+    if cfg.get("peft_type") != "LORA":
+        raise ValueError(f"adapter peft_type must be LORA, got {cfg.get('peft_type')}")
+    if "gemma-4-31b-it-qat-w4a16-ct" not in str(cfg.get("base_model_name_or_path", "")):
+        raise ValueError(
+            f"adapter base_model_name_or_path must reference gemma-4-31b-it-qat-w4a16-ct, got "
+            f"{cfg.get('base_model_name_or_path')}"
+        )
+
+    size_mb = weights_file.stat().st_size / (1024 * 1024)
+    if not (220 < size_mb < 260):
+        raise ValueError(f"adapter_model.safetensors size {size_mb:.2f} MB outside expected 220-260 MB range")
+
+    with open(weights_file, "rb") as f:
+        header_size = struct.unpack("<Q", f.read(8))[0]
+        header = json.loads(f.read(header_size).decode("utf-8"))
+    tensors = [k for k in header.keys() if k != "__metadata__"]
+    if len(tensors) != 820:
+        raise ValueError(f"expected 820 tensors (410 projections x 2), got {len(tensors)}")
+    gate_a = header.get("base_model.model.model.language_model.layers.0.mlp.gate_proj.lora_A.weight")
+    if not gate_a or gate_a.get("shape") != [16, 5376]:
+        raise ValueError(f"gate_proj.lora_A shape mismatch (want [16, 5376]): {gate_a}")
+    down_a = header.get("base_model.model.model.language_model.layers.0.mlp.down_proj.lora_A.weight")
+    if not down_a or down_a.get("shape") != [16, 21504]:
+        raise ValueError(f"down_proj.lora_A shape mismatch (want [16, 21504]): {down_a}")
+    print(
+        f"     [OK] adapter '{adapter_name}': r={cfg.get('r')}, alpha={cfg.get('lora_alpha')}, "
+        f"820 tensors, d_model=5376, size={size_mb:.2f} MB"
+    )
+
+
 def validate_submission_bundle(bundle_dir: Path):
     print(f"[*] Validating submission directory: {bundle_dir}")
     
@@ -62,6 +117,7 @@ def validate_submission_bundle(bundle_dir: Path):
         raise ValueError("agent.yaml does not declare required model: gemma-4-31b-it-qat-w4a16-ct")
     
     parse_and_validate_yaml_file(agent_yaml)
+    validate_adapter(bundle_dir, agent_text)
     
     eval_yaml = bundle_dir / "eval_config.yaml"
     if not eval_yaml.exists():
@@ -199,7 +255,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build and submit Gemma 4 SuperAgent bundle.")
     parser.add_argument(
         "--version",
-        choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14"],
+        choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15"],
         default="v13",
         help="Bundle version to build (default: v13)",
     )
