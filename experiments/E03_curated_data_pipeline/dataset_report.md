@@ -1,8 +1,8 @@
 # Curated Dataset Generation Report (E03)
 
-- **Train Repositories:** 291
-- **Validation Repositories:** 29
+- **Train Repositories:** 552
+- **Validation Repositories:** 49
 - **Zero Repo Overlap:** Confirmed (Train repos $\cap$ Val repos = $\emptyset$)
-- **Train Lean (<= 50 turns):** 158 trajectories (10.19 MB)
-- **Train Full (All resolved):** 556 trajectories (47.51 MB)
-- **Validation:** 53 trajectories (4.49 MB)
+- **Train Lean (<= 50 turns):** 506 trajectories (32.79 MB)
+- **Train Full (All resolved):** 1829 trajectories (156.53 MB)
+- **Validation:** 163 trajectories (14.30 MB)
