@@ -68,6 +68,7 @@ def parse_args():
     parser.add_argument("--lora_dropout", type=float, default=0.05, help="LoRA dropout")
     parser.add_argument("--eval_samples", type=int, default=20, help="Validation samples used for eval (speed cap)")
     parser.add_argument("--save_steps", type=int, default=100, help="Checkpoint/eval interval in steps")
+    parser.add_argument("--loss_chunk_size", type=int, default=512, help="Sequence chunk for the memory-efficient loss")
     parser.add_argument("--max_steps", type=int, default=-1, help="Cap training steps for a pilot (-1 for full epochs)")
     return parser.parse_known_args()[0]
 
@@ -104,6 +105,67 @@ def resolve_data_path(file_arg: str, filename: str) -> str:
         print(f"[*] Found mounted dataset: {kaggle}")
         return str(kaggle)
     return file_arg
+
+
+def chunked_causal_lm_loss(logits, labels, vocab_size, num_items_in_batch=None,
+                           ignore_index=-100, shift_labels=None, chunk_size=512, **kwargs):
+    """Drop-in replacement for transformers' ForCausalLMLoss that never materialises
+    the full fp32 logits tensor.
+
+    ForCausalLMLoss does `logits = logits.float()`. At 2048 context the fp16 logits
+    are ~1 GiB, so the fp32 copy is ~2 GiB - which is exactly what OOM'd GPU 0 on
+    Kaggle's 2xT4. Beta: identical semantics (sum/num_items_in_batch when the Trainer
+    supplies it, else mean over non-ignored tokens), computed chunk-by-chunk.
+    """
+    import torch
+    import torch.nn.functional as F
+
+    if shift_labels is None:
+        labels = torch.nn.functional.pad(labels, (0, 1), value=ignore_index)
+        shift_labels = labels[..., 1:].contiguous()
+
+    n = min(logits.size(-2), shift_labels.size(-1))
+    flat_logits = logits[..., :n, :].reshape(-1, logits.size(-1))
+    flat_labels = shift_labels[..., :n].reshape(-1)
+
+    total = flat_logits.size(0)
+    reduction = "sum" if num_items_in_batch is not None else "mean"
+    loss_sum = torch.zeros((), dtype=torch.float32, device=flat_logits.device)
+    count = 0
+    for i in range(0, total, chunk_size):
+        lb = flat_labels[i:i + chunk_size]
+        lg = flat_logits[i:i + chunk_size].float()
+        loss_sum = loss_sum + F.cross_entropy(lg, lb, ignore_index=ignore_index, reduction="sum")
+        if reduction == "mean":
+            count += int((lb != ignore_index).sum().item())
+
+    if reduction == "sum":
+        return loss_sum / num_items_in_batch
+    return loss_sum / max(count, 1)
+
+
+def drop_unused_towers(model):
+    """Free the vision/audio encoder towers - we train text-only, so they never run.
+
+    Returns a list of (module_path, param_count) that were dropped.
+    """
+    removed = []
+
+    def recurse(parent, prefix=""):
+        for name, child in list(parent.named_children()):
+            if child is None:
+                continue
+            full = f"{prefix}{name}"
+            low = name.lower()
+            if any(t in low for t in ("vision_tower", "audio_tower", "vision_model", "audio_model")):
+                n = sum(p.numel() for p in child.parameters())
+                setattr(parent, name, None)
+                removed.append((full, n))
+            else:
+                recurse(child, full + ".")
+
+    recurse(model)
+    return removed
 
 
 def build_completion_labels(ids, tpl, end_id):
@@ -294,6 +356,23 @@ def main():
         trust_remote_code=True,
     )
     model = prepare_model_for_kbit_training_selective(model)
+
+    # Free the vision/audio towers - our data is text-only, so they never run but still
+    # occupy VRAM. Skipped silently if the checkpoint has no such submodules.
+    try:
+        dropped = drop_unused_towers(model)
+        if dropped:
+            total = sum(n for _, n in dropped)
+            print(f"[*] Dropped unused towers: {dropped} (~{total / 1e9:.2f}B params)")
+        else:
+            print("[*] No separate vision/audio towers found.")
+    except Exception as e:
+        print(f"[*] Tower drop skipped ({e})")
+
+    # Chunked loss: never materialise the full fp32 logits copy that OOM'd 2xT4.
+    import functools
+    model.loss_function = functools.partial(chunked_causal_lm_loss, chunk_size=args.loss_chunk_size)
+    print(f"[*] Using chunked causal-LM loss (chunk_size={args.loss_chunk_size})")
 
     lora_config = LoraConfig(
         r=args.lora_rank,
