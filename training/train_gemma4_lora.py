@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Gemma 4 Full-Corpus QLoRA SFT Training (E08) — self-contained, no trl dependency.
+Gemma 4 31B QLoRA fine-tuning on curated SWE trajectories. Self-contained, no trl dependency.
 
 Targets Kaggle GPU T4 x2 (2x14.56 GiB, sm_75). Addresses four failures hit during
 development:
@@ -49,12 +49,12 @@ def parse_args():
     )
     parser.add_argument(
         "--train_file",
-        default="experiments/E03_curated_data_pipeline/train_curated_full.jsonl",
+        default="training/data/train_curated_full.jsonl",
         help="Path to curated training JSONL",
     )
     parser.add_argument(
         "--val_file",
-        default="experiments/E03_curated_data_pipeline/val_curated.jsonl",
+        default="training/data/val_curated.jsonl",
         help="Path to curated validation JSONL",
     )
     parser.add_argument("--output_dir", default="adapters/main_lora", help="Output directory for the LoRA adapter")
@@ -273,7 +273,7 @@ def main():
         sys.exit(1)
 
     print("=" * 65)
-    print("Gemma 4 SuperAgent: Full-Corpus QLoRA (E08)")
+    print("Gemma 4 31B QLoRA training")
     print(f"Model:       {args.model_id}")
     print(f"LoRA:        rank={args.lora_rank} alpha={args.lora_alpha}")
     print(f"Seq length:  {args.max_seq_length}")
