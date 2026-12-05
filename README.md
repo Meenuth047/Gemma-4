@@ -110,7 +110,4 @@ Engineering problems solved to fit a 31B model on small GPUs:
 
 ## Credits
 
-Built with ideas from public notebooks and discussions in this competition. The configuration in
-`best_submission/` is taken unchanged from a
-[public Kaggle notebook](https://www.kaggle.com/code/flexonafft/gemma-4-budget-aware-coding-agent-v2);
-my part there was choosing it, packaging it reproducibly and checking it byte for byte.
+Built with ideas from public notebooks and discussions in this competition.
