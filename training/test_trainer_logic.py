@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Offline unit tests for the E08 trainer logic that does not need a GPU or the real
+Offline unit tests for the trainer logic that does not need a GPU or the real
 Gemma tokenizer: completion-only label masking and head+tail truncation.
 """
 
@@ -135,7 +135,7 @@ def test_parse_args_tolerates_launcher_flags():
 
 
 if __name__ == "__main__":
-    print("=== E08 trainer logic tests ===")
+    print("=== trainer logic tests ===")
     test_masks_only_model_spans()
     test_multiple_model_spans()
     test_no_template_is_fully_masked()
