@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""
-Build, Validation, and Kaggle Submission Script for Gemma 4 SuperAgent.
-Validates bundle, builds submission.zip, and submits directly to Kaggle.
+"""Validate a submission folder, build submission.zip and optionally submit it to Kaggle.
+
+    python tools/build_submission.py best_submission
+    python tools/build_submission.py submissions/v13 --output build/submission.zip
 """
 
 import argparse
@@ -12,15 +13,6 @@ import struct
 import sys
 import zipfile
 from pathlib import Path
-
-# Ensure site-packages are accessible for yaml and kaggle
-for p in [
-    "/home/githubdev/CASMI/work/env312/lib/python3.12/site-packages",
-    "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.14/dist-packages",
-    "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.12/dist-packages",
-]:
-    if p not in sys.path and os.path.exists(p):
-        sys.path.insert(0, p)
 
 import yaml
 
@@ -57,7 +49,7 @@ def validate_adapter(bundle_dir: Path, agent_text: str):
 
     build_and_validate previously ignored adapters entirely, so a missing or
     mis-shaped adapter_model.safetensors would still 'validate OK' and produce a
-    broken submission. This ports the checks from experiments/v14/validate_v14.py.
+    broken submission. 
     """
     match = re.search(r"^\s*adapter:\s*(\S+)\s*$", agent_text, re.MULTILINE)
     if not match:
@@ -183,26 +175,6 @@ def inspect_submission_zip(zip_path: Path):
 def submit_to_kaggle(zip_path: Path, competition: str, message: str):
     print(f"[*] Submitting {zip_path.name} to Kaggle competition '{competition}'...")
     
-    # Configure PYTHONPATH to load kaggle and dotenv packages
-    sys.path.insert(0, "/home/githubdev/CASMI/work/env312/lib/python3.12/site-packages")
-    sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.14/dist-packages")
-    sys.path.insert(0, "/home/githubdev/snap/antigravity-cli/common/local/lib/python3.12/dist-packages")
-    
-    token_candidates = [
-        "/home/githubdev/CASMI/work/kaggle_profiles/1/access_token",
-        "/home/githubdev/snap/antigravity-cli/common/.kaggle/access_token",
-        os.path.expanduser("~/.kaggle/access_token"),
-    ]
-    if "KAGGLE_API_TOKEN" not in os.environ:
-        for t_path in token_candidates:
-            if os.path.exists(t_path):
-                try:
-                    with open(t_path) as f:
-                        os.environ["KAGGLE_API_TOKEN"] = f.read().strip()
-                        break
-                except Exception:
-                    continue
-    
     try:
         import kaggle
         api = kaggle.api
@@ -244,43 +216,28 @@ def submit_to_kaggle(zip_path: Path, competition: str, message: str):
                     print(f"  Kaggle Message: {err_json.get('error', {}).get('message', resp_text)}")
                 except Exception:
                     print(f"  Kaggle Message: {resp_text}")
-            print(f"  Competition daily allowance is 1 submission per day.")
-            print(f"  Kaggle resets daily allowances at 00:00 UTC (in ~14 hours).")
+            print("  The competition allows 1 submission per day; the allowance resets at 00:00 UTC.")
         else:
             print(f"[ERROR] In submission inspection: {e}")
             raise e
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build and submit Gemma 4 SuperAgent bundle.")
-    parser.add_argument(
-        "--version",
-        choices=["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15"],
-        default="v13",
-        help="Bundle version to build (default: v13)",
-    )
-    parser.add_argument(
-        "--output",
-        type=str,
-        default=None,
-        help="Output zip file path (default: submission.zip in repository root)",
-    )
-    parser.add_argument("--submit", action="store_true", help="Submit automatically to Kaggle")
-    parser.add_argument(
-        "--message",
-        default="Gemma 4 SuperAgent v11: 8-min budget / 38 calls, Turn 28 emergency gate, multi-tier grep localization, 3-step verification gate, 300s verification timeout",
-        help="Submission message",
-    )
+    parser = argparse.ArgumentParser(description="Validate and build a Gemma 4 agent submission.")
+    parser.add_argument("bundle", help="Submission folder, e.g. best_submission or submissions/v13")
+    parser.add_argument("--output", default="submission.zip", help="Output zip path (default: submission.zip)")
+    parser.add_argument("--submit", action="store_true", help="Submit to Kaggle (needs Kaggle API credentials)")
+    parser.add_argument("--message", default="", help="Submission message")
     args = parser.parse_args()
 
-    base_dir = Path(__file__).parent.resolve()
-    bundle_dir = base_dir / f"submission_{args.version}"
-    output_zip = Path(args.output).resolve() if args.output else (base_dir / "submission.zip")
-    
-    print(f"=== Building Gemma 4 SuperAgent [{args.version.upper()}] ===")
+    bundle_dir = Path(args.bundle).resolve()
+    output_zip = Path(args.output).resolve()
+    output_zip.parent.mkdir(parents=True, exist_ok=True)
+
+    print(f"=== Building {bundle_dir.name} ===")
     validate_submission_bundle(bundle_dir)
     build_submission_zip(bundle_dir, output_zip)
     inspect_submission_zip(output_zip)
-    
+
     if args.submit:
-        submit_to_kaggle(output_zip, "gemma-4-developer-agent", args.message)
+        submit_to_kaggle(output_zip, "gemma-4-developer-agent", args.message or bundle_dir.name)
