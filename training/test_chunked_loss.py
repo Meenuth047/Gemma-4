@@ -3,7 +3,7 @@
 Verify chunked_causal_lm_loss is numerically equivalent to transformers'
 ForCausalLMLoss (same reduction semantics), while using far less peak memory.
 
-Run: /home/githubdev/CASMI/work/env312/bin/python experiments/E08_full_lora_training/test_chunked_loss.py
+Run: python training/test_chunked_loss.py
 """
 
 import sys
