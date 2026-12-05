@@ -7,7 +7,7 @@ Filters for:
   - resolved == 1
   - language == 'python'
   - turn count within [3, 40]
-Saves clean trajectories into training/data/swe_python_resolved.jsonl.
+Saves trajectories to training/data/swe_python_resolved.jsonl.
 """
 
 import argparse
@@ -19,16 +19,11 @@ import time
 import urllib.request
 from pathlib import Path
 
-# Add pyarrow from env312 if not in system python
-PYARROW_PATH = "/home/githubdev/CASMI/work/env312/lib/python3.12/site-packages"
-if PYARROW_PATH not in sys.path:
-    sys.path.insert(0, PYARROW_PATH)
-
 try:
     import pyarrow.parquet as pq
     import pyarrow as pa
 except ImportError:
-    print("[ERROR] pyarrow is required. Please install pyarrow or use the environment at /home/githubdev/CASMI/work/env312")
+    print("[ERROR] pyarrow is required: pip install pyarrow")
     sys.exit(1)
 
 
