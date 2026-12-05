@@ -1,92 +1,116 @@
-# Gemma 4 SuperAgent
+# Gemma 4 Developer Agent
 
-> Autonomous Software Engineering Agent for **Google - The Gemma 4 Developer Agent Competition** on Kaggle.
+My entry for the Kaggle competition
+[Google - The Gemma 4 Developer Agent](https://www.kaggle.com/competitions/gemma-4-developer-agent).
 
----
+**Final result: rank 162 of 7,142 teams (top 2.3%), private score 0.18.**
 
-## 🏆 Competition Summary
+## The task
 
-* **Competition Link:** [Google - The Gemma 4 Developer Agent Competition](https://www.kaggle.com/competitions/gemma-4-developer-agent)
-* **Goal:** Create an autonomous, offline-capable developer agent powered by Google's **Gemma 4** (`gemma-4-31b-it-qat-w4a16-ct`) capable of navigating complex repositories, identifying bug root causes, executing targeted code repairs, verifying fixes via pytest, and producing valid git diff patches.
-* **Evaluation Benchmark:** Evaluated against ~120 real-world software engineering tasks (SWE-bench benchmark) inside an isolated Docker sandbox.
-* **Format:** Declarative Google ADK submission archive (`submission.zip`) with root-level `agent.yaml`.
+Build a coding agent on Gemma 4 31B (4-bit, `gemma-4-31b-it-qat-w4a16-ct`) that fixes real bugs
+in Python repositories. A submission is a small folder: `agent.yaml`, a system prompt, sampling
+settings and time limits. Kaggle runs it offline on hidden tasks and scores the share of tasks
+whose tests pass after the agent's patch. Rules that shaped the work:
 
----
+- one submission per day
+- a 12-hour runtime limit for all tasks together
+- the score is cut to two decimals, so one task is worth about 0.017
 
-## 📈 Version Progression & Leaderboard
+## Result
 
-| Version | Status | Public Score | Key Improvements |
-| :--- | :--- | :--- | :--- |
-| **v1** | Complete | **0.10** | Baseline multi-agent decomposition (`code_analyzer`, `code_verifier`), strict test protection rules, 5min per-task budget. |
-| **v2** | Complete | **0.06** | Multi-agent + thinking 4096 hit vLLM reasoning-drop, 60s timeout killed pytest on large repos (`requests`), turns exhausted. |
-| **v3** | Complete | **0.18** | Single-agent budget-fit architecture, increased command timeout (`timeout_seconds: 240`), 28 tool calls, 8min per task. |
-| **v4** | Complete | **0.15** | Single-agent, thinking 2048, max output tokens 4096, dual-track reproduction, 3-tier localization. (4096 output cap risked edit truncation). |
-| **v5** | Complete | **0.18** | Restored `max_output_tokens: 8192`, calibrated `thinking_budget: 3584`, edit-by-turn-10 rule. Hit the 0.18 ceiling. |
-| **v6** | Complete | **0.18** | Traceback-first localization in `/tmp`, context-anchored `edit_file`, verification timeout 300s, 36 calls. (8.0m budget hit 12h global limit). |
-| **v7** | Complete | **Error** | Tested `max_time_minutes: 5.2` (float rejected by Kaggle integer schema parser). |
-| **v8** | Complete | **Error** | Tested Gemma 2 9B adapter on Gemma 4 31B (dimension mismatch) + invalid `lora_path:` schema key. |
-| **v9** | Complete | **0.12** | 16k output tokens caused ~25s/turn generation latency; no emergency gate led to empty diffs on timeout. |
-| **v10** | Complete | **0.13** | 5-minute task budget starved complex repos (`sympy`, `scikit-learn`); Turn 18 gate triggered premature partial edits. |
-| **v11** | Complete | **0.13** | `python3 -c "import <mod>"` crashed unconfigured repos, triggering self-reversion; 38 calls breached 14k ADK compaction limit. |
-| **v12** | Complete | **0.17** | **+30.7% relative rebound** (Ref `57972175`). Anti-compaction sprint (32 calls / 8 min), Turn 22 emergency gate, elimination of fragile import check, multi-tier traceback-first. Solved 10/58 tasks cleanly. |
-| **v13** | Complete | **0.18** | Controlled budget recovery (Ref `58010917`). Restored 300s timeout and 36 tool calls, Turn 25 emergency gate, anti-compaction sprint. Re-established top score parity of 0.18 (11/58 tasks). |
-| **v14** | Complete | **0.13** | LoRA + sprint combo (Ref `58048914`). External 31B SWE LoRA (`main_lora`, r=16, a=32) bound to `gemma-4-31b-it-qat-w4a16-ct` over the v13 budget. The adapter did **not** beat the base — trained on only ~14 tasks. |
-| _(unattributed)_ | Complete | **0.15** | Submission Ref `58186363` (2026-11-10), bundle not recorded in-repo. |
-| _(unattributed)_ | Complete | **0.20** | Submission Ref `58264058` (2026-11-12). **Peak observed score** (≈12/58 tasks), bundle not recorded in-repo. |
-| **v15** | **Candidate / In progress** | **Pending** | **Trained 31B QLoRA adapter.** Full-corpus training (`experiments/E08_full_lora_training/`) at 16384-token context over the expanded curated traces, checkpoint selected by validation loss, bound to the proven v13/v14 budget. Adapter is the only variable vs. v14. |
+| Leaderboard | Score | Rank |
+|---|---|---|
+| Public | 0.20 | 623 |
+| Private (final) | 0.18 | 162 of 7,142 |
 
----
+All 24 submissions with both scores are in [docs/results.md](docs/results.md).
 
-## 📂 Project Structure
+## Why rank 162
 
-```text
-/home/githubdev/Gemma-4/
-├── submission.zip                   # 📦 Active submission archive (v8, 86.3 MB)
-├── submission_v8/                   # 🚀 Version 8 configuration bundle (LoRA + Top-3 Runtime)
-│   ├── agent.yaml                   # ⚙️ Manifest with lora_path: adapters/main_lora/
-│   ├── eval_config.yaml             # ⏱️ 26 tool calls, 240s timeout, integer 5min/task, 60 turns
-│   ├── adapters/main_lora/          # 🧠 Fine-tuned LoRA weights (108 MB safetensors)
-│   ├── configs/
-│   │   └── sampling.yaml            # 🧠 Thinking: 3584 tokens, max output: 8192, temp: 0.2
-│   └── prompts/
-│       └── system.md                # ⚡ High-speed traceback-first system prompt
-├── submission_v7/                   # 📁 Version 7 configuration bundle
-├── submission_v6/                   # 📁 Version 6 configuration bundle (Score: 0.18)
-├── submission_v5/                   # 📁 Version 5 configuration bundle (Score: 0.18)
-├── submission_v4/                   # 📁 Version 4 configuration bundle (Score: 0.15)
-├── submission_v2/                   # 📁 Version 2 configuration bundle (Score: 0.06)
-├── submission_v1/                   # 📁 Version 1 configuration bundle (Score: 0.10)
-├── training/                        # 🏋️ Standalone QLoRA training pipeline on NVIDIA SWE-Traces
-├── build_and_validate.py            # 🛠️ Validation, packager, and Kaggle API submitter
-└── README.md                        # 📖 Documentation
+Private leaderboard, by score:
+
+| Score | Teams | Ranks |
+|---|---|---|
+| 0.34 | 1 | 1 |
+| 0.22 | 3 | 2-4 |
+| 0.20 | 37 | 5-41 |
+| **0.18** | **253** | **42-294** |
+| 0.17 | 954 | 295-1248 |
+
+1. **The score band.** 0.18 is about 10-11 fixed tasks. Only 41 teams scored higher, and most
+   of those by a single task (0.20). One more fixed task would have meant a rank of 41 or better.
+2. **The tie.** 253 teams tied at 0.18. Kaggle ranks tied teams by who submitted first. My 0.18
+   came from a submission on 12 November, which put me in the middle of the tie (rank 162 within
+   ranks 42-294).
+3. **Public vs private.** I moved up from public rank 623 to private rank 162. Across my 19 scored
+   submissions the public and private scores were almost unrelated (correlation 0.09), and the same
+   files can score 1-2 tasks apart on a rerun. Many teams that looked better on the public set
+   dropped on the private set.
+4. **Which submission it was.** The 0.18 came from the configuration in `best_submission/`, a
+   public baseline I chose and packaged (see Credits). My own versions v01-v15 scored 0.10-0.15
+   on the private set; one later submission (27 November, files not kept) also reached 0.18.
+
+## What I learned
+
+- **Noise is larger than most changes.** With one submission per day and a score that moves by
+  1-2 tasks between identical runs, most prompt and setting changes could not be told apart from
+  luck. Changes that looked large on the public set (single agent instead of sub-agents, token
+  limits) did not show up on the private set. The right tool is an offline benchmark with repeated
+  runs, not the daily leaderboard.
+- **The runtime limit is a hard wall.** A 12-minute-per-task version ran past the 12-hour limit and
+  scored nothing; a non-integer time limit and an adapter built for another model size were
+  rejected. That is why `tools/build_submission.py` validates every folder before it is zipped.
+- **Fine-tuning needs enough data to beat the base model.** Two LoRA adapters (0.13 / 0.12 and
+  0.17 / 0.15) did not beat the untuned model. The training pipeline in `training/` scales the
+  data to about 1,800 curated trajectories.
+
+## Repository
+
+```
+best_submission/      the configuration that scored 0.18 private
+notebooks/            Kaggle notebook that builds that submission.zip
+submissions/v01-v15/  my own versions, in order (scores in docs/results.md)
+training/             QLoRA fine-tuning pipeline for Gemma 4 31B
+tools/                build_submission.py: validate a folder and build submission.zip
+docs/results.md       every submission with public and private score
 ```
 
----
+## Build a submission
 
-## 🧠 Version 7 Architectural Enhancements (Top-3 Breakthrough)
-
-1. **12-Hour Global Limit Calibration (`max_time_minutes: 5.2`):**
-   - In 12 hours (720 minutes), 120 tasks $\times$ 5.2 min = 624 minutes, leaving a 96-minute safety cushion.
-   - **Guarantees that 100% of all public and private tasks are executed**. Previous runs at 8.0 min timed out after ~90 tasks, leaving ~30 tasks (including ~15 public tasks) unattempted!
-2. **Traceback-Driven Localization in `/tmp`:**
-   - Rather than grepping blindly across 1,000+ files, running the problem reproduction snippet in `/tmp` triggers a Python stack trace that outputs the exact culprit file and line number in `/workspace/` in <1 second.
-3. **Context-Anchored `edit_file` Protocol ($\ge 3$ lines):**
-   - Mandates $\ge 3$ lines of surrounding unchanged context in `old_str` before and after modifications, preventing ambiguous single-line replacement errors in quantized models.
-4. **Mandatory Syntax Gate (`py_compile`) & Self-Healing Rollback:**
-   - Catches syntax/indentation errors immediately after editing and cleanly reverts broken edits after 2 failed attempts.
-5. **Turn 18 Rapid Submission Gate:**
-   - At Turn 18, if any non-empty diff compiles cleanly, the agent sanitizes tests (`git checkout -- tests/`) and submits immediately, preventing wasted turns and timeouts.
-
----
-
-## 🚀 Rebuilding & Submitting
-
-### Build & Submit v7 via CLI:
 ```bash
-python3 build_and_validate.py --version v7 --submit
+pip install pyyaml
+python tools/build_submission.py best_submission              # writes submission.zip
+python tools/build_submission.py submissions/v13 --output build/submission.zip
 ```
 
-### Build without submitting:
+`--submit` uploads to Kaggle (needs Kaggle API credentials). v14 and v15 use a LoRA adapter whose
+weights are too large for git, so they only build after the adapter is placed in
+`adapters/main_lora/` inside the folder.
+
+## Fine-tuning pipeline
+
+Trains a rank-16 QLoRA adapter for Gemma 4 31B on resolved Python bug-fix trajectories from
+[nvidia/Open-SWE-Traces](https://huggingface.co/datasets/nvidia/Open-SWE-Traces) (CC BY 4.0).
+
 ```bash
-python3 build_and_validate.py --version v7
+python training/download_traces.py --num_shards 9          # resolved Python trajectories
+python training/curate_dataset.py                          # train/val split with no shared repos
+python training/test_trainer_logic.py                      # unit tests, no GPU needed
+python training/test_chunked_loss.py                       # needs torch, no GPU needed
+bash training/run_on_gpu.sh                                # trains on one 24 GB+ GPU
 ```
+
+Engineering problems solved to fit a 31B model on small GPUs:
+
+- loss computed in chunks, so the 262k-vocabulary logits are never held in fp32 at once
+- only norm layers cast to fp32 (casting the embedding table alone needs about 5 GB)
+- vision and audio towers dropped, LoRA scoped to the language model layers
+- head and tail truncation, so long trajectories keep both the issue and the final fix
+- loss only on the model's turns, with a custom collator (no trl dependency)
+
+## Credits
+
+Built with ideas from public notebooks and discussions in this competition. The configuration in
+`best_submission/` is taken unchanged from a
+[public Kaggle notebook](https://www.kaggle.com/code/flexonafft/gemma-4-budget-aware-coding-agent-v2);
+my part there was choosing it, packaging it reproducibly and checking it byte for byte.
