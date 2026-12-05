@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Curated Gemma 4 Software Engineering Dataset Pipeline (E03).
+Curate SWE trajectories for Gemma 4 fine-tuning.
 
 Addresses the critical flaws discovered in the Phase 1 audit:
 1. Zero-leakage repository-stratified split: Train and Val sets share 0 repositories.
@@ -181,10 +181,10 @@ def format_gemma_turn_text(messages: list) -> str:
 
 
 def main():
-    repo_root = Path(__file__).resolve().parent.parent.parent
+    repo_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Curate SWE trajectories for Gemma 4 SFT.")
     parser.add_argument("--input", default=str(repo_root / "training/data/swe_python_resolved.jsonl"))
-    parser.add_argument("--output_dir", default=str(repo_root / "experiments/E03_curated_data_pipeline"))
+    parser.add_argument("--output_dir", default=str(repo_root / "training/data"))
     parser.add_argument("--val_ratio", type=float, default=0.10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--lean_max_turns", type=int, default=50)
@@ -192,7 +192,7 @@ def main():
 
     input_path = Path(args.input)
     if not input_path.exists():
-        input_path = Path(__file__).parent.parent.parent / args.input
+        input_path = repo_root / args.input
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -295,7 +295,7 @@ def main():
             for item in data:
                 f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
-    report = f"""# Curated Dataset Generation Report (E03)
+    report = f"""# Curated dataset report
 
 - **Train Repositories:** {len(train_repos)}
 - **Validation Repositories:** {len(val_repos)}
